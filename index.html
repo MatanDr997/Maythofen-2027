@@ -126,6 +126,8 @@ dialog::backdrop{background:#0b1a2bb3}
 .wx-now div{background:var(--bg);padding:14px}
 .wx-now b{display:block;font-size:34px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
 .wx-now span{font-size:13px;color:var(--mute)}
+.wx-now.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wx-now b small{font-size:18px;color:var(--mute)}
 .snowbars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:130px;margin-top:14px;padding-bottom:22px;position:relative}
 .snowbars .c{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
 .snowbars .b{width:100%;background:var(--blue);border-radius:4px 4px 0 0;min-height:2px}
@@ -262,9 +264,15 @@ textarea{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;
 
   <section id="v-mountain" hidden>
     <h2 class="h2 disp">מה קורה בהר</h2>
-    <p class="sub" id="wxSub">שלג, מזג אוויר ומצלמות מהפנקן ומהאהורן. מתעדכן כל בוקר.</p>
+    <p class="sub" id="wxSub">שלג, מזג אוויר ומצלמות מהפנקן ומהאהורן. מתעדכן כל שעה.</p>
     <div class="wx-now" id="wxNow">
       <div><b>–</b><span>ס"מ שלג טבעי (הערכת מודל)</span></div><div><b>–</b><span>ס"מ ירדו בשבוע האחרון</span></div><div><b>–</b><span>ס"מ צפויים בשבוע הקרוב</span></div>
+    </div>
+    <div id="offBox" hidden>
+      <h3 class="h3">מהאתר הרשמי<small id="offAt"></small></h3>
+      <div class="wx-now two" id="offNow"><div><b>–</b><span>מעליות פתוחות</span></div><div><b>–</b><span>מסלולים פתוחים</span></div></div>
+      <p class="sub" id="offClosed" style="margin:8px 0 0"></p>
+      <p class="sub" style="margin:4px 0 0"><a href="https://www.mayrhofen.at/en/mountopolis/winter/piste-map-open-lifts" target="_blank" rel="noopener">למפה החיה ולדיווח הרשמי של מאירהופן</a></p>
     </div>
     <h3 class="h3">שלג יומי בהר<small>2,000 מ'</small></h3>
     <div class="snowbars" id="snowBars"><p class="empty">הנתונים יגיעו עם העדכון הראשון.</p></div>
@@ -585,6 +593,13 @@ function renderWx(c){
   const list=[...past.slice(-7),...fut.slice(0,7)],mx=Math.max(10,...list.map(d=>+d.snow||0));
   $('#snowBars').innerHTML=list.map(d=>{const v=+d.snow||0;return `<div class="c ${d.d>=today?'f':''} ${d.d===today?'t':''}" title="${esc(d.d)}: ${r0(v)} ס&quot;מ">${v>=1?`<span class="v">${r0(v)}</span>`:''}<div class="b" style="height:${(v/mx*100).toFixed(1)}%"></div><span class="d">${d.d===today?'היום':parseD(d.d).getDate()}</span></div>`}).join('');
   $('#wxDays').innerHTML=fut.slice(0,7).map(d=>`<div><b>${d.d===today?'היום':DSHORT[parseD(d.d).getDay()]}</b><svg class="wx-ic" viewBox="0 0 24 24" aria-label="${wxKind(+d.code)}">${WX[wxKind(+d.code)]}</svg><span dir="ltr">${r0(d.tmax)}°</span><span class="lo" dir="ltr">${r0(d.tmin)}°</span></div>`).join('');
+  const o=c.official;$('#offBox').hidden=!o;
+  if(o){const oc=$('#offNow').children;
+    oc[0].firstChild.innerHTML=`${r0(o.lifts&&o.lifts.open)}<small>/${r0(o.lifts&&o.lifts.total)}</small>`;
+    oc[1].firstChild.innerHTML=`${r0(o.slopes&&o.slopes.open)}<small>/${r0(o.slopes&&o.slopes.total)}</small>`;
+    const cl=Array.isArray(o.closedLifts)?o.closedLifts:[];
+    $('#offClosed').textContent=cl.length?`סגורות עכשיו: ${cl.join(', ')}`:'כל המעליות פתוחות 🎉';
+    $('#offAt').textContent=/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(o.at||'')?`עודכן ${o.at.slice(11,16)} שעון אוסטריה`:'';}
   if(c.updated){const u=new Date(c.updated);if(!isNaN(u))$('#wxSub').textContent=`עודכן ${u.toLocaleString('he-IL',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. נתונים מ-Open-Meteo בגובה 2,000 מ' מעל מאירהופן.`}
 }
 
